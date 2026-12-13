@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>QR Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B7A6B">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-display:swap;src:url(fonts/bg-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Bricolage Grotesque";font-weight:200 800;font-display:swap;src:url(fonts/bg-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{--bg:#F2F4F7;--sf:#fff;--ink:#0E1726;--mu:#5B6577;--ln:#DDE2EA;--ac:#0B7A6B;--ai:#fff;--as:#D9F2EE;--er:#B42318;--wa:#FFF1D6;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0C111B;--sf:#151C29;--ink:#EAF0F8;--mu:#93A0B4;--ln:#263044;--ac:#3DD6BE;--ai:#04231E;--as:#12332E;--er:#FF8A7A;--wa:#3A2E12;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0C111B;--sf:#151C29;--ink:#EAF0F8;--mu:#93A0B4;--ln:#263044;--ac:#3DD6BE;--ai:#04231E;--as:#12332E;--er:#FF8A7A;--wa:#3A2E12;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.5rem;margin-bottom:14px}
+h3{font-size:1rem;font-weight:600;margin:18px 0 8px}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--sf);border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+#nav .brand{display:none}
+#nav button{flex:1;background:none;border:0;border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.78rem;color:var(--mu);cursor:pointer;min-height:52px}
+#nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#nav button[aria-current="page"]{color:var(--ac);background:var(--as);font-weight:600}
+main{max-width:1040px;margin:0 auto;padding:18px 16px 110px}
+.tab{display:none}.tab.on{display:block}
+.grid{display:grid;gap:18px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip,.seg button{border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--ac);color:var(--ai);border-color:var(--ac);font-weight:600}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.fl{display:block;margin-bottom:12px}.fl span{display:block;font-size:.88rem;color:var(--mu);margin-bottom:4px}
+input[type=text],input[type=password],input[type=url],input[type=email],input[type=tel],input[type=number],input[type=datetime-local],input[type=search],select,textarea{width:100%;background:var(--bg);border:1px solid var(--ln);border-radius:12px;padding:11px 12px;min-height:46px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.btn{background:var(--ac);color:var(--ai);border:0;border-radius:14px;padding:12px 18px;font-weight:600;cursor:pointer;min-height:46px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--ln)}
+.btn.danger{background:none;color:var(--er);border:1px solid var(--er)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pv{position:sticky;top:12px;text-align:center}
+.stage{background:var(--bg);border-radius:16px;padding:14px;display:grid;place-items:center;min-height:260px}
+canvas#pv{width:100%;max-width:300px;height:auto;border-radius:8px}
+.hint{color:var(--mu);font-size:.9rem}
+.warn{background:var(--wa);border-radius:12px;padding:10px 12px;font-size:.9rem;margin-top:10px}
+.sw{width:34px;height:34px;border-radius:50%;border:2px solid var(--ln);cursor:pointer;padding:0}
+.col{display:flex;align-items:center;gap:8px}.col input{width:48px;height:40px;border:0;background:none;padding:0}
+video{width:100%;max-height:60vh;border-radius:16px;background:#000}
+.res{word-break:break-word;background:var(--bg);border-radius:12px;padding:12px;margin:10px 0}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--ln)}
+.item:last-child{border:0}.item .t{flex:1;min-width:0}.item .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item canvas{width:56px;height:56px;border-radius:8px;flex:none;object-fit:contain}
+.ib{background:none;border:1px solid var(--ln);border-radius:10px;min-width:40px;min-height:40px;cursor:pointer;padding:0 10px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:30;padding:20px}
+#ov.on{display:grid}#ov .card{max-width:420px;width:100%}
+.rail-h{display:none}
+@media (min-width:900px){
+ #nav{top:0;right:auto;width:210px;flex-direction:column;gap:6px;border-top:0;border-right:1px solid var(--ln);padding:20px 12px}
+ #nav .brand{display:block;font-weight:800;font-size:1.35rem;padding:4px 12px 16px;letter-spacing:-.03em}
+ #nav button{flex:none;flex-direction:row;gap:12px;font-size:1rem;padding:12px 14px;justify-content:flex-start}
+ main{margin-left:210px;max-width:none;padding:28px 32px 40px}
+ #wrap{max-width:1040px;margin:0 auto}
+ .grid.two{grid-template-columns:1fr 340px;align-items:start}
+ #toast{bottom:24px}
+}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;place-items:center;padding:20px}#lock.on{display:grid}#lock .card{max-width:340px;width:100%;text-align:center}.dots{display:flex;gap:10px;justify-content:center;margin:14px 0}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ac)}.dots i.f{background:var(--ac)}.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad button{min-height:56px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);font-size:1.2rem;cursor:pointer}.pad button:disabled{border-color:transparent;background:none}
+@media (min-width:900px){html[dir=rtl] #nav{left:auto;right:0;border-right:0;border-left:1px solid var(--ln)}html[dir=rtl] main{margin-left:0;margin-right:210px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav id="nav" aria-label="Ana gezinme"><div class="brand">QR Studio</div></nav>
+<main><div id="wrap">
+
+<section class="tab on" id="t-create">
+ <h2>QR kod oluştur</h2>
+ <div class="grid two">
+  <div>
+   <div class="card">
+    <div class="chips" id="cats" role="group" aria-label="QR türü"></div>
+    <h3>Bilgiler</h3>
+    <div id="fields"></div>
+   </div>
+   <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">Tasarım</h3>
+    <h3 style="margin-top:8px">Şablon</h3><div class="chips" id="tpl"></div><h3>Renkler</h3>
+    <div class="row" id="pal" aria-label="Hazır renkler"></div>
+    <div class="row" style="margin-top:12px">
+     <label class="col"><input type="color" id="fg" aria-label="Ön plan rengi"> Ön plan</label>
+     <label class="col"><input type="color" id="bg" aria-label="Arka plan rengi"> Arka plan</label>
+    </div>
+    <h3>Nokta deseni</h3><div class="seg" id="sdot"></div>
+    <h3>Köşe gözleri</h3><div class="seg" id="seye"></div>
+    <h3>Orta logo</h3>
+    <div class="row"><label class="btn ghost" style="cursor:pointer">Galeriden seç<input type="file" id="logo" accept="image/*" hidden></label><button class="btn ghost" id="nologo">Logoyu kaldır</button><button class="btn ghost" id="reset">Tasarımı sıfırla</button></div>
+    <h3>Çerçeve metni</h3><input type="text" id="frame" maxlength="30" placeholder="Örn. Menü için tara" aria-label="Çerçeve metni">
+    <div id="warn"></div>
+   </div>
+  </div>
+  <div class="card pv">
+   <div class="stage"><canvas id="pv" width="600" height="600" role="img" aria-label="QR kod önizlemesi"></canvas><p class="hint" id="empty">Bilgileri doldurunca QR kod burada belirir.</p></div>
+   <h3>Kaydet</h3>
+   <label class="fl"><span>QR kod adı</span><input type="text" id="qname" placeholder="Örn. Cafe menüsü"></label>
+   <div class="row"><select id="size" style="flex:1" aria-label="Boyut"><option value="512">Standart (512 px)</option><option value="1024" selected>Yüksek (1024 px)</option><option value="2048">Ultra (2048 px)</option></select></div>
+   <div class="row" style="margin-top:10px"><button class="btn" data-x="png">PNG</button><button class="btn" data-x="jpg">JPG</button><button class="btn" data-x="svg">SVG</button><button class="btn" data-x="pdf">PDF</button></div>
+   <div class="row" style="margin-top:10px"><button class="btn ghost" id="copy">Kopyala</button><button class="btn ghost" id="share">Paylaş</button><button class="btn ghost" id="save">Geçmişe ekle</button></div>
+  </div>
+ </div>
+</section>
+
+<section class="tab" id="t-scan">
+ <h2>QR kod tara</h2>
+ <div class="grid" style="max-width:640px">
+  <div class="card">
+   <video id="vid" playsinline muted hidden></video>
+   <p class="hint" id="shint">Kamerayı başlat ya da galeriden bir görsel seç. Taranan içerik sen onaylamadan açılmaz.</p>
+   <div class="row"><button class="btn" id="cam">Kamerayı başlat</button><button class="btn ghost" id="flip" hidden>Kamerayı çevir</button><label class="btn ghost" style="cursor:pointer">Galeriden tara<input type="file" id="gal" accept="image/*" hidden></label></div>
+  </div>
+  <div class="card" id="result" hidden></div>
+ </div>
+</section>
+
+<section class="tab" id="t-bulk">
+ <h2>Toplu QR oluştur</h2>
+ <div class="card" style="max-width:720px">
+  <p class="hint">Her satıra bir kayıt yaz. “ad;içerik” veya “ad,içerik” yazarsan QR koduna bu ad verilir, sadece içerik yazarsan ad otomatik olur. CSV veya TXT dosyası da seçebilirsin. Tasarım, Oluştur ekranındaki seçimini kullanır.</p>
+  <div class="row" style="margin-bottom:10px"><label class="btn ghost" style="cursor:pointer">CSV veya TXT seç<input type="file" id="bf" accept=".csv,.txt,.xlsx,.xls,text/plain" hidden></label><select id="bsize" style="width:auto" aria-label="Boyut"><option value="512">512 px</option><option value="1024" selected>1024 px</option></select></div>
+  <textarea id="bt" rows="9" placeholder="menu;https://ornek.com/menu&#10;https://ornek.com/iletisim"></textarea>
+  <p class="hint" id="bc">0 satır bulundu</p>
+  <div class="row"><button class="btn" id="bgo">QR kodları oluştur</button><button class="btn ghost" id="bzip" hidden>ZIP olarak kaydet</button></div>
+  <progress id="bp" hidden style="width:100%;margin-top:12px"></progress><div id="bout" style="margin-top:10px"></div>
+ </div>
+</section>
+
+<section class="tab" id="t-hist">
+ <h2>Geçmiş</h2>
+ <div class="card" style="max-width:720px">
+  <div class="seg" id="hseg"></div>
+  <div class="row" id="hctl" style="margin:12px 0"><input type="search" id="q" placeholder="Ara" style="flex:1" aria-label="Ara"><button class="chip" id="favf" aria-pressed="false">Favoriler</button></div>
+  <div id="list"></div>
+  <button class="btn danger" id="clr" style="margin-top:12px">Bu geçmişi temizle</button>
+ </div>
+</section>
+
+<section class="tab" id="t-set">
+ <h2>Ayarlar</h2>
+ <div class="card" style="max-width:640px">
+  <h3 style="margin-top:0">Dil</h3><div class="seg" id="slang"></div><h3>Tema</h3><div class="seg" id="sth"></div>
+  <h3>Gizlilik</h3>
+  <p class="hint">QR kodlar tarayıcında üretilir. Geçmiş yalnızca bu cihazda saklanır, hiçbir sunucuya gönderilmez.</p>
+  <h3>Uygulama kilidi</h3><div id="pinbox"></div>
+  <h3>Yedekleme</h3><p class="hint">Geçmiş, favoriler ve tercihler tek dosyaya yedeklenir. PIN yedeğe girmez.</p>
+  <label class="fl"><span>Yedek şifresi (isteğe bağlı)</span><input type="password" id="bpw" autocomplete="new-password"></label>
+  <div class="row"><button class="btn" id="bk">Yedek al</button><label class="btn ghost" style="cursor:pointer">Yedekten geri yükle<input type="file" id="rs" accept=".json,application/json" hidden></label></div>
+  <h3>Veriler</h3>
+  <button class="btn danger" id="wipe">Tüm verileri sil</button>
+  <h3>Hakkında</h3>
+  <p class="hint">QR Studio sürüm 0.4. Henüz yok: Excel dosyası içe aktarma, biyometrik kilit, bildirimler ve güncelleme denetimi.</p>
+ </div>
+</section>
+
+</div></main>
+<div id="toast" role="status"></div>
+<div id="lock"><div class="card" id="lk"></div></div>
+<div id="ov"><div class="card"><p id="ovm"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" id="ovn">Vazgeç</button><button class="btn" id="ovy">Evet</button></div></div></div>
+
+<script src="libs/qrcode.js"></script>
+<script src="libs/jsQR.js"></script>
+<script src="libs/jszip.min.js"></script>
+<script>
+/* Dosya kaydetme: normal tarayıcı indirmesi */
+const claude={use:async()=>({save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}})};
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let made=store.get("qs_made",[]),scans=store.get("qs_scans",[]),pref=store.get("qs_pref",{theme:"auto"});
+if(typeof qrcode!=="undefined")qrcode.stringToBytes=s=>Array.from(new TextEncoder().encode(s));
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200)};
+const ask=(m,ok="Evet")=>new Promise(r=>{$("#ovm").textContent=m;$("#ovy").textContent=ok;$("#ov").classList.add("on");const d=v=>{$("#ov").classList.remove("on");r(v)};$("#ovy").onclick=()=>d(true);$("#ovn").onclick=()=>d(false)});
+
+/* ---- Kategoriler ---- */
+const U=s=>/^[a-z][a-z0-9+.-]*:/i.test(s.trim())?s.trim():"https://"+s.trim();
+const H=s=>s.trim().replace(/^@/,"").replace(/^https?:\/\/[^/]+\//,"");
+const W=s=>s.replace(/([\\;,:"])/g,"\\$1");
+const D=s=>s.replace(/[-:]/g,"")+(s.length===16?"00":"");
+const CATS=[
+{id:"web",n:"Web sitesi",f:[["u","Adres","text","ornek.com"]],b:v=>v.u&&U(v.u)},
+{id:"wifi",n:"Wi‑Fi",f:[["s","Ağ adı","text",""],["p","Şifre","text",""],["t","Güvenlik","select","",[["WPA","WPA/WPA2/WPA3"],["WEP","WEP"],["nopass","Şifresiz"]]]],b:v=>v.s&&`WIFI:T:${v.t||"WPA"};S:${W(v.s)};P:${W(v.p||"")};;`},
+{id:"ig",n:"Instagram",f:[["u","Kullanıcı adı","text","@kullanici"]],b:v=>v.u&&"https://instagram.com/"+H(v.u)},
+{id:"wa",n:"WhatsApp",f:[["p","Telefon (ülke koduyla)","tel","905551112233"],["m","Hazır mesaj (isteğe bağlı)","text",""]],b:v=>v.p&&"https://wa.me/"+v.p.replace(/\D/g,"")+(v.m?"?text="+encodeURIComponent(v.m):"")},
+{id:"yt",n:"YouTube",f:[["u","Kanal veya video adresi","text","youtube.com/..."]],b:v=>v.u&&U(v.u)},
+{id:"tt",n:"TikTok",f:[["u","Kullanıcı adı","text","@kullanici"]],b:v=>v.u&&"https://www.tiktok.com/@"+H(v.u)},
+{id:"fb",n:"Facebook",f:[["u","Sayfa veya profil adı","text",""]],b:v=>v.u&&"https://facebook.com/"+H(v.u)},
+{id:"tel",n:"Telefon",f:[["p","Numara","tel","+905551112233"]],b:v=>v.p&&"tel:"+v.p.replace(/[^\d+]/g,"")},
+{id:"mail",n:"E‑posta",f:[["to","Adres","email",""],["sj","Konu","text",""],["bd","Mesaj","textarea",""]],b:v=>v.to&&"mailto:"+v.to+(v.sj||v.bd?"?"+[v.sj&&"subject="+encodeURIComponent(v.sj),v.bd&&"body="+encodeURIComponent(v.bd)].filter(Boolean).join("&"):"")},
+{id:"sms",n:"SMS",f:[["p","Numara","tel",""],["m","Mesaj","textarea",""]],b:v=>v.p&&"SMSTO:"+v.p.replace(/[^\d+]/g,"")+":"+(v.m||"")},
+{id:"txt",n:"Düz metin",f:[["t","Metin","textarea",""]],b:v=>v.t},
+{id:"geo",n:"Konum",f:[["la","Enlem","text","37.8715"],["lo","Boylam","text","32.4846"]],b:v=>v.la&&v.lo&&"geo:"+v.la.replace(",",".")+","+v.lo.replace(",",".")},
+{id:"vc",n:"Kişi kartı",f:[["fn","Ad","text",""],["ln","Soyad","text",""],["p","Telefon","tel",""],["e","E‑posta","email",""],["o","Kuruluş","text",""],["a","Adres","text",""]],b:v=>(v.fn||v.ln||v.p)&&["BEGIN:VCARD","VERSION:3.0",`N:${v.ln||""};${v.fn||""}`,`FN:${((v.fn||"")+" "+(v.ln||"")).trim()}`,v.o&&"ORG:"+v.o,v.p&&"TEL:"+v.p,v.e&&"EMAIL:"+v.e,v.a&&"ADR:;;"+v.a,"END:VCARD"].filter(Boolean).join("\n")},
+{id:"ev",n:"Etkinlik",f:[["t","Başlık","text",""],["l","Konum","text",""],["s","Başlangıç","datetime-local",""],["e","Bitiş","datetime-local",""]],b:v=>v.t&&v.s&&["BEGIN:VEVENT","SUMMARY:"+v.t,v.l&&"LOCATION:"+v.l,"DTSTART:"+D(v.s),v.e&&"DTEND:"+D(v.e),"END:VEVENT"].filter(Boolean).join("\n")}
+];
+const PAL=[["#0E1726","#FFFFFF"],["#0B7A6B","#FFFFFF"],["#4338CA","#EEF2FF"],["#B42318","#FFF7ED"],["#FFFFFF","#0E1726"],["#111827","#FDE68A"]];
+const DEF={fg:"#0E1726",bg:"#FFFFFF",dot:"square",eye:"square"};
+let cat=CATS[0],vals={},st={...DEF},logo=null,tab="create",hist="made";
+
+/* ---- Çizim ---- */
+function build(text,s,withLogo){
+ const q=qrcode(0,withLogo?"H":"M");q.addData(text);q.make();
+ const n=q.getModuleCount(),m=2,T=n+2*m,fr=(s.frame||"").trim(),hb=fr?5:0,fs=Math.min(1.7,n*.9/(fr.length*.6||1)),o=[{x:0,y:0,w:T,h:T+hb,r:0,c:s.bg}];if(fr)o.push({x:m,y:T+.5,w:n,h:3,r:.8,c:s.fg});
+ const R=s.eye==="round"?1.8:0,eye=(x,y)=>o.push({x:x+m,y:y+m,w:7,h:7,r:R,c:s.fg},{x:x+m+1,y:y+m+1,w:5,h:5,r:R*.7,c:s.bg},{x:x+m+2,y:y+m+2,w:3,h:3,r:R*.4,c:s.fg});
+ eye(0,0);eye(n-7,0);eye(0,n-7);
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+  if(!q.isDark(r,c)||(r<7&&c<7)||(r<7&&c>=n-7)||(r>=n-7&&c<7))continue;
+  const x=c+m,y=r+m;
+  if(s.dot==="round")o.push({x,y,w:1,h:1,r:.5,c:s.fg});
+  else if(s.dot==="soft")o.push({x:x+.07,y:y+.07,w:.86,h:.86,r:.28,c:s.fg});
+  else o.push({x,y,w:1,h:1,r:0,c:s.fg});
+ }
+ return{T,hb,fr,fs,o};
+}
+function paint(cv,text,s,px,lg){
+ const{T,hb,fr,fs,o}=build(text,s,!!lg),k=Math.max(1,Math.round(px/T)),S=T*k;cv.width=S;cv.height=(T+hb)*k;
+ const g=cv.getContext("2d");
+ for(const p of o){g.fillStyle=p.c;g.beginPath();if(p.r&&g.roundRect)g.roundRect(p.x*k,p.y*k,p.w*k,p.h*k,p.r*k);else g.rect(p.x*k,p.y*k,p.w*k,p.h*k);g.fill()}
+ if(fr){g.fillStyle=s.bg;g.font=`700 ${fs*k}px "Bricolage Grotesque",system-ui,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(fr,S/2,(T+2)*k)}
+ if(lg){const b=T*.22*k,x=(S-b)/2;g.fillStyle=s.bg;g.beginPath();g.roundRect?g.roundRect(x-b*.08,x-b*.08,b*1.16,b*1.16,b*.18):g.rect(x,x,b,b);g.fill();const sc=Math.min(b/lg.width,b/lg.height),w=lg.width*sc,h=lg.height*sc;g.drawImage(lg,(S-w)/2,(S-h)/2,w,h)}
+}
+function svgOf(text,s,lg){
+ const{T,hb,fr,fs,o}=build(text,s,!!lg);
+ let b=o.map(p=>`<rect x="${+p.x.toFixed(3)}" y="${+p.y.toFixed(3)}" width="${+p.w.toFixed(3)}" height="${+p.h.toFixed(3)}"${p.r?` rx="${+p.r.toFixed(3)}"`:""} fill="${p.c}"/>`).join("");
+ if(lg){const c=document.createElement("canvas");c.width=lg.width;c.height=lg.height;c.getContext("2d").drawImage(lg,0,0);const z=T*.22,x=(T-z)/2;b+=`<rect x="${x-z*.08}" y="${x-z*.08}" width="${z*1.16}" height="${z*1.16}" rx="${z*.18}" fill="${s.bg}"/><image href="${c.toDataURL()}" x="${x}" y="${x}" width="${z}" height="${z}" preserveAspectRatio="xMidYMid meet"/>`}
+ return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${T} ${T+hb}" width="1024" height="${Math.round(1024*(T+hb)/T)}">${b}${fr?`<text x="${T/2}" y="${T+2.05}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${s.bg}" font-family="system-ui,sans-serif">${esc(fr)}</text>`:""}</svg>`;
+}
+const lum=h=>{const c=[1,3,5].map(i=>{let v=parseInt(h.substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const text=()=>{try{return cat.b(vals)||""}catch(e){return""}};
+
+function update(){
+ const t=text(),cv=$("#pv"),w=[];
+ $("#empty").style.display=t?"none":"block";cv.style.display=t?"block":"none";
+ if(ratio(st.fg,st.bg)<4)w.push("Renk kontrastı düşük, bazı kameralar kodu okuyamayabilir.");
+ if(lum(st.fg)>lum(st.bg))w.push("Ön plan arka plandan açık. Bazı tarayıcılar ters renkli kodları okuyamaz.");
+ if(logo)w.push("Logo kodun ortasını kapatır. Yazdırmadan önce telefonla test et.");
+ $("#warn").innerHTML=w.map(x=>`<div class="warn">${esc(x)}</div>`).join("");
+ if(!t)return;
+ try{paint(cv,t,st,600,logo)}catch(e){cv.style.display="none";$("#empty").style.display="block";$("#empty").textContent="Bu içerik tek bir QR koda sığmıyor. Metni kısalt."}
+}
+
+/* ---- Form ---- */
+function seg(el,opts,get,set){el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${get()===v}">${l}</button>`).join("");el.onclick=e=>{const b=e.target.closest("button");if(!b)return;set(b.dataset.v);$$("#"+el.id+" button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===b.dataset.v))}}
+function drawCats(){$("#cats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-id="${c.id}" aria-pressed="${c.id===cat.id}">${c.n}</button>`).join("")}
+function drawFields(){
+ $("#fields").innerHTML=cat.f.map(([k,l,t,p,o])=>`<label class="fl"><span>${l}</span>${t==="select"?`<select data-k="${k}">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")}</select>`:t==="textarea"?`<textarea data-k="${k}" rows="4" placeholder="${esc(p)}"></textarea>`:`<input data-k="${k}" type="${t}" placeholder="${esc(p)}" autocomplete="off">`}</label>`).join("");
+ $$("#fields [data-k]").forEach(e=>{if(vals[e.dataset.k]!==undefined)e.value=vals[e.dataset.k];else if(e.tagName==="SELECT")vals[e.dataset.k]=e.value});
+}
+function drawStyle(){
+ $("#fg").value=st.fg;$("#bg").value=st.bg;$("#frame").value=st.frame||"";
+ $("#pal").innerHTML=PAL.map(([a,b],i)=>`<button type="button" class="sw" data-i="${i}" aria-label="Hazır renk ${i+1}" style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></button>`).join("");
+ seg($("#sdot"),[["square","Kare"],["round","Yuvarlak"],["soft","Yumuşak"]],()=>st.dot,v=>{st.dot=v;update()});
+ seg($("#seye"),[["square","Kare"],["round","Yuvarlak"]],()=>st.eye,v=>{st.eye=v;update()});
+}
+$("#cats").onclick=e=>{const b=e.target.closest("button");if(!b)return;cat=CATS.find(c=>c.id===b.dataset.id);vals={};drawCats();drawFields();update()};
+$("#fields").addEventListener("input",e=>{if(e.target.dataset.k){vals[e.target.dataset.k]=e.target.value;update()}});
+$("#pal").onclick=e=>{const b=e.target.closest("button");if(!b)return;[st.fg,st.bg]=PAL[b.dataset.i];drawStyle();update()};
+$("#fg").oninput=e=>{st.fg=e.target.value;update()};$("#bg").oninput=e=>{st.bg=e.target.value;update()};
+$("#reset").onclick=()=>{st={...DEF};logo=null;drawStyle();update();toast("Tasarım sıfırlandı")};
+$("#nologo").onclick=()=>{logo=null;update()};
+$("#logo").onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{logo=i;update()};i.onerror=()=>toast("Görsel açılamadı");i.src=URL.createObjectURL(f);e.target.value=""};
+
+/* ---- Dışa aktarma ---- */
+const fname=()=>($("#qname").value.trim()||"qr-kod").replace(/[^\p{L}\p{N}_-]+/gu,"-");
+const blobOf=(cv,type)=>new Promise(r=>cv.toBlob(r,type,.95));
+async function exportAs(fmt){
+ const t=text();if(!t)return toast("Önce bilgileri doldur");
+ const px=+$("#size").value;let blob;
+ if(fmt==="svg")blob=new Blob([svgOf(t,st,logo)],{type:"image/svg+xml"});
+ else{const c=document.createElement("canvas");paint(c,t,st,px,logo);blob=fmt==="pdf"?await pdfOf(c):await blobOf(c,fmt==="jpg"?"image/jpeg":"image/png")}
+ return blob;
+}
+$$("[data-x]").forEach(b=>b.onclick=async()=>{
+ const blob=await exportAs(b.dataset.x);if(!blob)return;
+ try{const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename:fname()+"."+b.dataset.x,data:blob});toast("Kaydedildi")}
+ catch(e){if(e&&e.code==="declined")return;toast("Bu ortamda indirme kapalı. Paylaş veya Kopyala düğmesini dene.")}
+});
+$("#copy").onclick=async()=>{const b=await exportAs("png");if(!b)return;try{await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);toast("Görsel kopyalandı")}catch(e){try{await navigator.clipboard.writeText(text());toast("Metin kopyalandı")}catch(_){toast("Kopyalama bu ortamda engelli")}}};
+$("#share").onclick=async()=>{const b=await exportAs("png");if(!b)return;try{const f=new File([b],fname()+".png",{type:"image/png"});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:fname()});else await navigator.share({text:text()})}catch(e){if(e.name!=="AbortError")toast("Paylaşım bu cihazda desteklenmiyor")}};
+$("#save").onclick=()=>{if(!text())return toast("Önce bilgileri doldur");made.unshift({id:Date.now(),name:$("#qname").value.trim()||cat.n,cat:cat.id,vals:{...vals},st:{...st},ts:Date.now(),fav:false});store.set("qs_made",made);toast("Geçmişe eklendi")};
+
+/* ---- Tarama ---- */
+let stream=null,facing="environment",loop=0,det=null;
+try{if("BarcodeDetector" in window)det=new BarcodeDetector({formats:["qr_code"]})}catch(e){}
+async function decode(src,w,h){
+ if(det){try{const r=await det.detect(src);if(r[0])return r[0].rawValue}catch(e){}}
+ const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d",{willReadFrequently:true});g.drawImage(src,0,0,w,h);
+ const d=g.getImageData(0,0,w,h),r=window.jsQR&&jsQR(d.data,w,h);return r?r.data:null;
+}
+function stopCam(){cancelAnimationFrame(loop);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$("#vid").hidden=true;$("#flip").hidden=true;$("#cam").textContent="Kamerayı başlat"}
+async function startCam(){
+ stopCam();
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});}
+ catch(e){$("#shint").textContent="Kameraya erişilemedi. Tarayıcı izinlerini kontrol et ya da galeriden tara.";return}
+ const v=$("#vid");v.srcObject=stream;v.hidden=false;await v.play();$("#flip").hidden=false;$("#cam").textContent="Kamerayı durdur";$("#shint").textContent="QR kodu kameraya göster.";
+ let last=0;const tick=async t=>{if(!stream)return;if(t-last>200&&v.videoWidth){last=t;const w=Math.min(v.videoWidth,640),h=Math.round(w*v.videoHeight/v.videoWidth),r=await decode(v,w,h);if(r){stopCam();found(r);return}}loop=requestAnimationFrame(tick)};
+ loop=requestAnimationFrame(tick);
+}
+$("#cam").onclick=()=>stream?stopCam():startCam();
+$("#flip").onclick=()=>{facing=facing==="environment"?"user":"environment";startCam()};
+$("#gal").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const bm=await createImageBitmap(f),r=await decode(bm,Math.min(bm.width,1200),Math.round(Math.min(bm.width,1200)*bm.height/bm.width));r?found(r):toast("Bu görselde QR kod bulunamadı")}catch(x){toast("Görsel açılamadı")}};
+const kind=t=>/^https?:/i.test(t)?"Bağlantı":/^WIFI:/i.test(t)?"Wi‑Fi ağı":/^tel:/i.test(t)?"Telefon":/^(mailto:)/i.test(t)?"E‑posta":/^smsto?:/i.test(t)?"SMS":/^geo:/i.test(t)?"Konum":/^BEGIN:VCARD/i.test(t)?"Kişi kartı":/^BEGIN:VEVENT/i.test(t)?"Etkinlik":"Metin";
+function found(t){
+ scans.unshift({id:Date.now(),text:t,ts:Date.now(),fav:false});store.set("qs_scans",scans);
+ const openable=/^(https?:|tel:|mailto:|sms:|smsto:|geo:)/i.test(t),r=$("#result");r.hidden=false;
+ r.innerHTML=`<h3 style="margin-top:0">${kind(t)}</h3><div class="res">${esc(t)}</div>${/^http:/i.test(t)?'<div class="warn">Bu bağlantı şifrelenmemiş (http). Dikkatli ol.</div>':""}<div class="row" style="margin-top:10px">${openable?'<button class="btn" id="ropen">Aç</button>':""}<button class="btn ghost" id="rcopy">Kopyala</button><button class="btn ghost" id="rshare">Paylaş</button></div><p class="hint">Sonuç geçmişe kaydedildi.</p>`;
+ if(openable)$("#ropen").onclick=async()=>{if(await ask("Bu içerik açılsın mı?\n"+t.slice(0,200),"Aç")){const a=document.createElement("a");a.href=t;a.target="_blank";a.rel="noopener noreferrer";a.click()}};
+ $("#rcopy").onclick=()=>cp(t);$("#rshare").onclick=()=>navigator.share?navigator.share({text:t}).catch(()=>{}):toast("Paylaşım desteklenmiyor");
+}
+const cp=async t=>{try{await navigator.clipboard.writeText(t);toast("Kopyalandı")}catch(e){toast("Kopyalama bu ortamda engelli")}};
+
+/* ---- Geçmiş ---- */
+function drawHist(){
+ const sv=hist==="stat";$("#hctl").style.display=sv?"none":"flex";$("#clr").hidden=sv;if(sv)return drawStats();
+ const q=$("#q").value.toLowerCase(),fo=$("#favf").getAttribute("aria-pressed")==="true";
+ const src=hist==="made"?made:scans,L=src.filter(i=>(!fo||i.fav)&&((hist==="made"?i.name:i.text).toLowerCase().includes(q)));
+ $("#list").innerHTML=L.length?L.map(i=>`<div class="item" data-id="${i.id}">${hist==="made"?'<canvas width="112" height="112"></canvas>':""}<div class="t"><b>${esc(hist==="made"?i.name:i.text)}</b><span class="hint">${hist==="made"?esc((CATS.find(c=>c.id===i.cat)||{}).n||""):kind(i.text)} · ${new Date(i.ts).toLocaleDateString(LOC[lang])}</span></div><button class="ib" data-a="fav" aria-label="Favori" aria-pressed="${i.fav}">${i.fav?"★":"☆"}</button>${hist==="made"?'<button class="ib" data-a="edit">Düzenle</button>':'<button class="ib" data-a="copy">Kopyala</button>'}<button class="ib" data-a="del" aria-label="Sil">Sil</button></div>`).join(""):`<p class="hint">${hist==="made"?"Henüz kayıtlı QR kod yok. Oluştur ekranında “Geçmişe ekle” düğmesini kullan.":"Henüz taranan kod yok."}</p>`;
+ if(hist==="made")$$("#list .item").forEach(el=>{const i=made.find(x=>x.id==el.dataset.id),c=CATS.find(x=>x.id===i.cat);try{paint(el.querySelector("canvas"),c.b(i.vals),i.st,112)}catch(e){}});
+}
+$("#hseg").innerHTML=[["made","Oluşturulan"],["scan","Taranan"],["stat","İstatistik"]].map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===hist}">${l}</button>`).join("");
+$("#hseg").onclick=e=>{const b=e.target.closest("button");if(!b)return;hist=b.dataset.v;$$("#hseg button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===hist));drawHist()};
+$("#q").oninput=drawHist;$("#favf").onclick=e=>{const b=e.currentTarget;b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true");drawHist()};
+$("#list").onclick=async e=>{
+ const b=e.target.closest("[data-a]");if(!b)return;const id=b.closest(".item").dataset.id,arr=hist==="made"?made:scans,i=arr.find(x=>x.id==id),a=b.dataset.a;
+ if(a==="fav"){i.fav=!i.fav}
+ else if(a==="copy")return cp(i.text);
+ else if(a==="del"){if(!await ask("Bu kayıt silinsin mi?","Sil"))return;arr.splice(arr.indexOf(i),1)}
+ else if(a==="edit"){cat=CATS.find(c=>c.id===i.cat);vals={...i.vals};st={...i.st};logo=null;$("#qname").value=i.name;drawCats();drawFields();drawStyle();update();return go("create")}
+ store.set(hist==="made"?"qs_made":"qs_scans",arr);drawHist();
+};
+$("#clr").onclick=async()=>{if(!await ask("Bu geçmişteki tüm kayıtlar silinsin mi?","Temizle"))return;if(hist==="made")made=[];else scans=[];store.set(hist==="made"?"qs_made":"qs_scans",hist==="made"?made:scans);drawHist()};
+
+/* ---- Ayarlar ---- */
+const applyTheme=()=>document.documentElement.dataset.theme=pref.theme==="auto"?"":pref.theme;
+seg($("#sth"),[["auto","Sistem"],["light","Açık"],["dark","Koyu"]],()=>pref.theme,v=>{pref.theme=v;store.set("qs_pref",pref);applyTheme()});
+$("#wipe").onclick=async()=>{if(!await ask("Geçmiş ve ayarlar dahil tüm veriler silinsin mi?","Hepsini sil"))return;made=[];scans=[];pref={theme:"auto"};["qs_made","qs_scans","qs_pref"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});applyTheme();drawHist();toast("Veriler silindi")};
+
+/* ---- Gezinme ---- */
+const IC={create:"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 14v6h-3",scan:"M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16",hist:"M12 7v5l3 2M4 12a8 8 0 108-8 8 8 0 00-6 2.7M4 4v3h3",set:"M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4",bulk:"M8 7h11M8 12h11M8 17h11M4 7h.01M4 12h.01M4 17h.01"};
+const NAV=[["create","Oluştur"],["bulk","Toplu"],["scan","Tara"],["hist","Geçmiş"],["set","Ayarlar"]];
+$("#nav").insertAdjacentHTML("beforeend",NAV.map(([k,l])=>`<button type="button" data-t="${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${l}</button>`).join(""));
+function go(t){tab=t;$$(".tab").forEach(e=>e.classList.toggle("on",e.id==="t-"+t));$$("#nav button").forEach(b=>{if(b.dataset.t===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});if(t!=="scan")stopCam();if(t==="hist")drawHist();scrollTo(0,0)}
+$("#nav").onclick=e=>{const b=e.target.closest("[data-t]");if(b)go(b.dataset.t)};
+
+/* ---- Şablonlar ---- */
+const TPL=[["Minimal","#0E1726","#FFFFFF","square","square"],["Modern","#4338CA","#EEF2FF","soft","round"],["Renkli","#B4236E","#FFF3D6","round","round"],["Kurumsal","#12355B","#FFFFFF","square","square"],["Sosyal medya","#C13584","#FFFFFF","round","round"],["Kartvizit","#111827","#F5E6C8","soft","square"],["Restoran","#7A2E0E","#FFF7ED","soft","round"],["Etkinlik","#0B7A6B","#E6FBF6","round","round"]];
+$("#tpl").innerHTML=TPL.map((t,i)=>`<button type="button" class="chip" data-i="${i}">${t[0]}</button>`).join("");
+$("#tpl").onclick=e=>{const b=e.target.closest("button");if(!b)return;const t=TPL[b.dataset.i];st={fg:t[1],bg:t[2],dot:t[3],eye:t[4],frame:st.frame};drawStyle();update();toast(t[0]+" şablonu uygulandı")};
+
+/* ---- Toplu üretim ---- */
+const parse=s=>s.split(/\r?\n/).map(x=>x.trim().replace(/^"(.*)"$/,"$1")).filter(Boolean).map((l,i)=>{const m=l.match(/^([^:\/.,;|\t]{1,40})[,;|\t]\s*(.+)$/);return m?{n:m[1].trim(),t:m[2].trim().replace(/^"(.*)"$/,"$1")}:{n:"qr-"+String(i+1).padStart(3,"0"),t:l}});
+let zipBlob=null;
+$("#bt").oninput=()=>{$("#bc").textContent=parse($("#bt").value).length+" satır bulundu";zipBlob=null;$("#bzip").hidden=true};
+$("#bf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(/\.xlsx?$/i.test(f.name))return toast("Excel dosyasını CSV olarak kaydedip seç");$("#bt").value=await f.text();$("#bt").oninput()};
+$("#bgo").onclick=async()=>{
+ if(!window.JSZip)return toast("ZIP kütüphanesi yüklenemedi");
+ const rows=parse($("#bt").value).slice(0,500);if(!rows.length)return toast("Önce en az bir satır ekle");
+ const z=new JSZip(),errs=[],used={},px=+$("#bsize").value,p=$("#bp");p.hidden=false;p.max=rows.length;p.value=0;let ok=0;$("#bgo").disabled=true;
+ for(let i=0;i<rows.length;i++){const r=rows[i];
+  try{if(r.t.length>1000)throw new Error("içerik çok uzun");const c=document.createElement("canvas");paint(c,r.t,st,px,logo);let n=r.n.replace(/[^\p{L}\p{N}_ -]+/gu,"-");used[n]=(used[n]||0)+1;if(used[n]>1)n+="-"+used[n];z.file(n+".png",await blobOf(c,"image/png"));ok++}
+  catch(e){errs.push(`Satır ${i+1}: ${e.message==="içerik çok uzun"?"içerik çok uzun":"bu içerik QR koda sığmadı"}`)}
+  p.value=i+1;await new Promise(r=>setTimeout(r));}
+ $("#bgo").disabled=false;
+ $("#bout").innerHTML=`<p><b>${ok}</b> QR kod oluşturuldu${errs.length?`, <b>${errs.length}</b> satır hatalı`:""}.</p>`+errs.slice(0,20).map(x=>`<div class="warn">${esc(x)}</div>`).join("");
+ if(ok){zipBlob=await z.generateAsync({type:"blob"});$("#bzip").hidden=false}
+};
+$("#bzip").onclick=async()=>{try{const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename:"qr-toplu.zip",data:zipBlob});toast("ZIP kaydedildi")}catch(e){if(!e||e.code!=="declined")toast("Bu ortamda indirme kapalı")}};
+
+/* ---- PIN kilidi ---- */
+const sha=async s=>{try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return s}};
+let pinLen=4,locked=false,fails=0,lockUntil=0,last=Date.now();
+const closeLock=()=>$("#lock").classList.remove("on");
+function enter(title,len,cancel,msg=""){return new Promise(res=>{
+ let s="";const k=$("#lk");$("#lock").classList.add("on");
+ const draw=()=>{k.innerHTML=`<h3 style="margin-top:0">${title}</h3><div class="dots" role="img" aria-label="${s.length} / ${len} hane">${Array.from({length:len},(_,i)=>`<i class="${i<s.length?"f":""}"></i>`).join("")}</div><p class="hint" style="min-height:1.5em" role="alert">${msg}</p><div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-d="${n}">${n}</button>`).join("")}<button type="button" data-d="c"${cancel?"":" disabled"}>${cancel?"Vazgeç":""}</button><button type="button" data-d="0">0</button><button type="button" data-d="b" aria-label="Sil">⌫</button></div>`};
+ k.onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset.d;
+  if(d==="c"){closeLock();return res(null)}
+  if(Date.now()<lockUntil){msg=`Çok fazla deneme. ${Math.ceil((lockUntil-Date.now())/1000)} sn bekle.`;return draw()}
+  msg="";if(d==="b")s=s.slice(0,-1);else if(s.length<len)s+=d;
+  draw();if(s.length===len)setTimeout(()=>res(s),120)};
+ draw()})}
+const hashPin=p=>sha(pref.pin.s+p);
+async function showLock(){
+ if(!pref.pin||locked)return;locked=true;stopCam();let m="";
+ for(;;){const p=await enter("PIN gir",pref.pin.len,false,m);if(await hashPin(p)===pref.pin.h){fails=0;break}fails++;m="Yanlış PIN.";if(fails>=3)lockUntil=Date.now()+Math.min(30*(fails-2),300)*1000}
+ locked=false;closeLock();last=Date.now();
+}
+async function setPin(){
+ const a=await enter("Yeni PIN belirle",pinLen,true);if(!a)return;const b=await enter("PIN’i tekrar gir",pinLen,true);if(!b)return;closeLock();
+ if(a!==b)return toast("PIN’ler aynı değil");
+ const s=Math.random().toString(36).slice(2);pref.pin={len:pinLen,s,h:await sha(s+a)};store.set("qs_pref",pref);drawPin();toast("PIN ayarlandı");
+}
+function drawPin(){
+ const b=$("#pinbox");
+ if(!pref.pin){b.innerHTML=`<p class="hint">PIN koyarsan uygulama açılırken ve belirli süre kullanılmadığında kilitlenir.</p><div class="seg" id="plen"></div><div class="row" style="margin-top:10px"><button class="btn" id="pset">PIN belirle</button></div>`;seg($("#plen"),[["4","4 haneli"],["6","6 haneli"]],()=>String(pinLen),v=>pinLen=+v);$("#pset").onclick=setPin;return}
+ b.innerHTML=`<label class="fl"><span>Otomatik kilit</span><select id="pauto">${[[1,"1 dakika sonra"],[5,"5 dakika sonra"],[15,"15 dakika sonra"],[0,"Kapalı"]].map(([v,l])=>`<option value="${v}"${(pref.auto??1)==v?" selected":""}>${l}</option>`).join("")}</select></label><div class="row"><button class="btn ghost" id="plock">Şimdi kilitle</button><button class="btn danger" id="prem">PIN’i kaldır</button></div>`;
+ $("#pauto").onchange=e=>{pref.auto=+e.target.value;store.set("qs_pref",pref)};
+ $("#plock").onclick=showLock;
+ $("#prem").onclick=async()=>{const p=await enter("Mevcut PIN",pref.pin.len,true);if(!p)return;closeLock();if(await hashPin(p)!==pref.pin.h)return toast("PIN yanlış");delete pref.pin;store.set("qs_pref",pref);drawPin();toast("PIN kaldırıldı")};
+}
+["pointerdown","keydown","scroll"].forEach(ev=>addEventListener(ev,()=>{last=Date.now()},{passive:true,capture:true}));
+const autoCheck=()=>{const a=pref.auto??1;if(pref.pin&&!locked&&a>0&&!stream&&Date.now()-last>=a*60000)showLock()};
+setInterval(autoCheck,5000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoCheck()});
+
+/* ---- Çerçeve, PDF ---- */
+$("#frame").oninput=e=>{st.frame=e.target.value;update()};
+async function pdfOf(cv){
+ const jb=new Uint8Array(await(await blobOf(cv,"image/jpeg")).arrayBuffer()),W=cv.width,Hh=cv.height,enc=new TextEncoder(),parts=[],off=[];let len=0;
+ const add=x=>{const u=typeof x==="string"?enc.encode(x):x;parts.push(u);len+=u.length};
+ const obj=(n,body,stream)=>{off[n]=len;add(`${n} 0 obj\n${body}\n`);if(stream!==undefined){add("stream\n");add(stream);add("\nendstream\n")}add("endobj\n")};
+ const w=420,h=w*Hh/W,x=(595-w)/2,y=(842-h)/2+60,cs=`q ${w} 0 0 ${h} ${x} ${y} cm /Im0 Do Q`;
+ add("%PDF-1.4\n");
+ obj(1,"<< /Type /Catalog /Pages 2 0 R >>");obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+ obj(3,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>");
+ obj(4,`<< /Type /XObject /Subtype /Image /Width ${W} /Height ${Hh} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jb.length} >>`,jb);
+ obj(5,`<< /Length ${cs.length} >>`,cs);
+ const xr=len;let t="xref\n0 6\n0000000000 65535 f \n";for(let i=1;i<=5;i++)t+=String(off[i]).padStart(10,"0")+" 00000 n \n";
+ add(t+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ return new Blob(parts,{type:"application/pdf"});
+}
+
+/* ---- İstatistik ---- */
+function drawStats(){
+ const key=d=>d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(),now=new Date();
+ const days=Array.from({length:14},(_,i)=>{const d=new Date(now);d.setDate(d.getDate()-(13-i));return{k:key(d),l:d.getDate(),m:0,s:0}});
+ made.forEach(i=>{const d=days.find(x=>x.k===key(new Date(i.ts)));if(d)d.m++});scans.forEach(i=>{const d=days.find(x=>x.k===key(new Date(i.ts)));if(d)d.s++});
+ const dm=Math.max(1,...days.map(d=>d.m+d.s));
+ const mon=Array.from({length:6},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-(5-i),1);return{y:d.getFullYear(),m:d.getMonth(),l:d.toLocaleDateString(LOC[lang],{month:"short"}),c:0}});
+ [...made,...scans].forEach(i=>{const d=new Date(i.ts),x=mon.find(z=>z.y===d.getFullYear()&&z.m===d.getMonth());if(x)x.c++});
+ const mm=Math.max(1,...mon.map(x=>x.c)),cnt={};made.forEach(i=>cnt[i.cat]=(cnt[i.cat]||0)+1);
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5),tm=top.length?top[0][1]:1,fav=made.filter(i=>i.fav).length+scans.filter(i=>i.fav).length;
+ const box=(n,l)=>`<div class="card" style="padding:14px"><div style="font-size:1.8rem;font-weight:800">${n}</div><div class="hint">${l}</div></div>`;
+ const bar=(l,n,mx)=>`<div class="row" style="flex-wrap:nowrap;margin:6px 0"><span style="width:96px;flex:none">${l}</span><div style="flex:1;background:var(--bg);border-radius:6px"><div style="width:${Math.max(4,n/mx*100)}%;height:12px;border-radius:6px;background:var(--ac)"></div></div><b style="width:28px;text-align:right">${n}</b></div>`;
+ $("#list").innerHTML=`<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${box(made.length,"Kayıtlı QR")}${box(scans.length,"Taranan QR")}${box(fav,"Favori")}${box(mon[5].c,"Bu ay")}</div><h3>En çok kullanılan türler</h3>${top.length?top.map(([c,n])=>bar(esc((CATS.find(x=>x.id===c)||{}).n||c),n,tm)).join(""):'<p class="hint">Henüz kayıtlı QR kod yok.</p>'}<h3>Son 14 gün</h3><div style="display:flex;align-items:flex-end;gap:4px;height:130px">${days.map(d=>`<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.7rem" title="${d.m} kayıtlı, ${d.s} taranan"><div style="width:100%;height:${d.s/dm*90}px;background:var(--mu);border-radius:4px 4px 0 0"></div><div style="width:100%;height:${d.m/dm*90}px;background:var(--ac);${d.s?"":"border-radius:4px 4px 0 0"}"></div><span class="hint">${d.l}</span></div>`).join("")}</div><p class="hint">Yeşil: kaydedilen, gri: taranan.</p><h3>Aylık toplam</h3>${mon.map(x=>bar(x.l,x.c,mm)).join("")}<p class="hint">Rakamlar geçmişte duran kayıtlardan hesaplanır. Sildiğin kayıtlar sayılmaz.</p>`;
+}
+
+/* ---- Yedekleme ---- */
+const b64=u=>{let s="";u.forEach(c=>s+=String.fromCharCode(c));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function bkey(pw,salt){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:150000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+$("#bk").onclick=async()=>{
+ let t=JSON.stringify({v:1,made,scans,pref:{theme:pref.theme,auto:pref.auto}});const pw=$("#bpw").value;
+ try{
+  if(pw){const s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await bkey(pw,s),c=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(t)));t=JSON.stringify({enc:1,s:b64(s),iv:b64(iv),d:b64(c)})}
+  const d=await claude.use("downloads");if(!d)throw 0;await d.save({filename:"qr-studio-yedek.json",data:new Blob([t],{type:"application/json"})});toast(pw?"Şifreli yedek kaydedildi":"Yedek kaydedildi");
+ }catch(e){if(!e||e.code!=="declined")toast("Yedek alınamadı. Bu ortamda indirme kapalı olabilir.")}
+};
+$("#rs").onchange=async e=>{
+ const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{
+  let o=JSON.parse(await f.text());
+  if(o.enc){const pw=$("#bpw").value;if(!pw)return toast("Önce yedek şifresini yaz");const k=await bkey(pw,ub(o.s));o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(o.iv)},k,ub(o.d))))}
+  if(!Array.isArray(o.made)||!Array.isArray(o.scans))throw 0;
+  if(!await ask(`Yedekte ${o.made.length} kayıtlı QR ve ${o.scans.length} taranan kayıt var. Şu anki kayıtların yerine geçsin mi?`,"Geri yükle"))return;
+  made=o.made;scans=o.scans;if(o.pref){pref.theme=o.pref.theme||"auto";if(o.pref.auto!==undefined)pref.auto=o.pref.auto}
+  store.set("qs_made",made);store.set("qs_scans",scans);store.set("qs_pref",pref);applyTheme();drawPin();drawHist();toast("Yedek geri yüklendi");
+ }catch(x){toast("Yedek açılamadı. Dosya veya şifre yanlış olabilir.")}
+};
+
+/* ---- Dil ---- */
+const RAW=`Oluştur|Create|Erstellen|إنشاء
+Toplu|Bulk|Stapel|دفعة
+Tara|Scan|Scannen|مسح
+Geçmiş|History|Verlauf|السجل
+Ayarlar|Settings|Einstellungen|الإعدادات
+Ana gezinme|Main navigation|Hauptnavigation|التنقل الرئيسي
+QR kod oluştur|Create QR code|QR-Code erstellen|إنشاء رمز QR
+Bilgiler|Details|Angaben|المعلومات
+Tasarım|Design|Design|التصميم
+Şablon|Template|Vorlage|القالب
+Renkler|Colors|Farben|الألوان
+Ön plan|Foreground|Vordergrund|المقدمة
+Arka plan|Background|Hintergrund|الخلفية
+Nokta deseni|Dot pattern|Punktmuster|نمط النقاط
+Köşe gözleri|Corner eyes|Eckaugen|عيون الزوايا
+Orta logo|Center logo|Logo in der Mitte|شعار في المنتصف
+Galeriden seç|Choose from gallery|Aus Galerie wählen|اختر من المعرض
+Logoyu kaldır|Remove logo|Logo entfernen|إزالة الشعار
+Tasarımı sıfırla|Reset design|Design zurücksetzen|إعادة ضبط التصميم
+Çerçeve metni|Frame text|Rahmentext|نص الإطار
+Bilgileri doldurunca QR kod burada belirir.|The QR code appears here once you fill in the details.|Der QR-Code erscheint hier, sobald du die Angaben ausfüllst.|يظهر رمز QR هنا بعد تعبئة المعلومات.
+Kaydet|Save|Speichern|حفظ
+QR kod adı|QR code name|Name des QR-Codes|اسم رمز QR
+Standart (512 px)|Standard (512 px)|Standard (512 px)|قياسي (512 px)
+Yüksek (1024 px)|High (1024 px)|Hoch (1024 px)|عالٍ (1024 px)
+Ultra (2048 px)|Ultra (2048 px)|Ultra (2048 px)|فائق (2048 px)
+Kopyala|Copy|Kopieren|نسخ
+Paylaş|Share|Teilen|مشاركة
+Geçmişe ekle|Add to history|Zum Verlauf|إضافة إلى السجل
+Örn. Cafe menüsü|E.g. Cafe menu|Z. B. Café-Speisekarte|مثال: قائمة المقهى
+Örn. Menü için tara|E.g. Scan for the menu|Z. B. Für die Speisekarte scannen|مثال: امسح لعرض القائمة
+QR türü|QR type|QR-Typ|نوع QR
+Hazır renkler|Preset colors|Farbvorlagen|ألوان جاهزة
+Ön plan rengi|Foreground color|Vordergrundfarbe|لون المقدمة
+Arka plan rengi|Background color|Hintergrundfarbe|لون الخلفية
+QR kod önizlemesi|QR code preview|QR-Code-Vorschau|معاينة رمز QR
+Boyut|Size|Größe|الحجم
+Kare|Square|Quadrat|مربع
+Yuvarlak|Round|Rund|دائري
+Yumuşak|Soft|Weich|ناعم
+Renkli|Colorful|Bunt|ملوّن
+Kurumsal|Corporate|Firma|مؤسسي
+Sosyal medya|Social media|Soziale Medien|وسائل التواصل
+Kartvizit|Business card|Visitenkarte|بطاقة عمل
+Restoran|Restaurant|Restaurant|مطعم
+Etkinlik|Event|Veranstaltung|فعالية
+Renk kontrastı düşük, bazı kameralar kodu okuyamayabilir.|Low color contrast: some cameras may not read the code.|Geringer Kontrast: Manche Kameras können den Code nicht lesen.|التباين اللوني منخفض، وقد لا تقرأ بعض الكاميرات الرمز.
+Ön plan arka plandan açık. Bazı tarayıcılar ters renkli kodları okuyamaz.|The foreground is lighter than the background. Some scanners cannot read inverted codes.|Der Vordergrund ist heller als der Hintergrund. Manche Scanner lesen invertierte Codes nicht.|المقدمة أفتح من الخلفية. بعض الماسحات لا تقرأ الرموز المعكوسة.
+Logo kodun ortasını kapatır. Yazdırmadan önce telefonla test et.|The logo covers the center of the code. Test it with a phone before printing.|Das Logo verdeckt die Mitte des Codes. Teste ihn vor dem Drucken mit dem Handy.|الشعار يغطي منتصف الرمز. جرّبه بالهاتف قبل الطباعة.
+Bu içerik tek bir QR koda sığmıyor. Metni kısalt.|This content does not fit in one QR code. Shorten the text.|Dieser Inhalt passt nicht in einen QR-Code. Kürze den Text.|لا يتسع هذا المحتوى في رمز QR واحد. اختصر النص.
+Web sitesi|Website|Website|موقع ويب
+Telefon|Phone|Telefon|هاتف
+E‑posta|Email|E‑Mail|بريد إلكتروني
+Düz metin|Plain text|Klartext|نص عادي
+Konum|Location|Standort|الموقع
+Kişi kartı|Contact card|Kontaktkarte|بطاقة اتصال
+Wi‑Fi ağı|Wi‑Fi network|WLAN-Netzwerk|شبكة Wi‑Fi
+Adres|Address|Adresse|الرابط أو العنوان
+Ağ adı|Network name|Netzwerkname|اسم الشبكة
+Şifre|Password|Passwort|كلمة المرور
+Güvenlik|Security|Sicherheit|الأمان
+Şifresiz|No password|Ohne Passwort|بدون كلمة مرور
+Kullanıcı adı|Username|Benutzername|اسم المستخدم
+Telefon (ülke koduyla)|Phone (with country code)|Telefon (mit Ländervorwahl)|الهاتف (مع رمز الدولة)
+Hazır mesaj (isteğe bağlı)|Preset message (optional)|Vorgegebene Nachricht (optional)|رسالة جاهزة (اختياري)
+Kanal veya video adresi|Channel or video URL|Kanal- oder Video-Adresse|رابط القناة أو الفيديو
+Sayfa veya profil adı|Page or profile name|Seiten- oder Profilname|اسم الصفحة أو الملف الشخصي
+Numara|Number|Nummer|الرقم
+Konu|Subject|Betreff|الموضوع
+Mesaj|Message|Nachricht|الرسالة
+Metin|Text|Text|النص
+Enlem|Latitude|Breitengrad|خط العرض
+Boylam|Longitude|Längengrad|خط الطول
+Ad|First name|Vorname|الاسم الأول
+Soyad|Last name|Nachname|اسم العائلة
+Kuruluş|Organization|Organisation|المؤسسة
+Başlık|Title|Titel|العنوان
+Başlangıç|Start|Beginn|البداية
+Bitiş|End|Ende|النهاية
+Toplu QR oluştur|Create QR codes in bulk|QR-Codes im Stapel erstellen|إنشاء رموز QR دفعة واحدة
+Her satıra bir kayıt yaz. “ad;içerik” veya “ad,içerik” yazarsan QR koduna bu ad verilir, sadece içerik yazarsan ad otomatik olur. CSV veya TXT dosyası da seçebilirsin. Tasarım, Oluştur ekranındaki seçimini kullanır.|Write one entry per line. Use “name;content” or “name,content” to name a QR code; with content only, a name is generated. You can also pick a CSV or TXT file. The design from the Create screen is used.|Schreibe einen Eintrag pro Zeile. Mit „Name;Inhalt“ oder „Name,Inhalt“ erhält der QR-Code einen Namen, sonst wird er automatisch vergeben. Du kannst auch eine CSV- oder TXT-Datei wählen. Es gilt das Design aus „Erstellen“.|اكتب سجلًا في كل سطر. استخدم «الاسم;المحتوى» أو «الاسم,المحتوى» لتسمية الرمز، وإلا يُعطى اسمًا تلقائيًا. يمكنك أيضًا اختيار ملف CSV أو TXT. يُستخدم التصميم المحدد في شاشة الإنشاء.
+CSV veya TXT seç|Choose CSV or TXT|CSV oder TXT wählen|اختر ملف CSV أو TXT
+QR kodları oluştur|Generate QR codes|QR-Codes erstellen|إنشاء الرموز
+ZIP olarak kaydet|Save as ZIP|Als ZIP speichern|حفظ كملف ZIP
+QR kod oluşturuldu.|QR codes created.|QR-Codes erstellt.|تم إنشاء رموز QR.
+QR kod oluşturuldu|QR codes created|QR-Codes erstellt|تم إنشاء رموز QR
+satır hatalı|rows had errors|Zeilen fehlerhaft|أسطر بها أخطاء
+QR kod tara|Scan QR code|QR-Code scannen|مسح رمز QR
+Kamerayı başlat|Start camera|Kamera starten|تشغيل الكاميرا
+Kamerayı durdur|Stop camera|Kamera stoppen|إيقاف الكاميرا
+Kamerayı çevir|Flip camera|Kamera wechseln|تبديل الكاميرا
+Galeriden tara|Scan from gallery|Aus Galerie scannen|مسح من المعرض
+Kamerayı başlat ya da galeriden bir görsel seç. Taranan içerik sen onaylamadan açılmaz.|Start the camera or pick an image from your gallery. Scanned content is never opened without your approval.|Starte die Kamera oder wähle ein Bild aus der Galerie. Gescannte Inhalte werden nie ohne deine Bestätigung geöffnet.|شغّل الكاميرا أو اختر صورة من المعرض. لا يُفتح المحتوى الممسوح دون موافقتك.
+QR kodu kameraya göster.|Point the camera at a QR code.|Halte den QR-Code vor die Kamera.|وجّه الكاميرا نحو رمز QR.
+Kameraya erişilemedi. Tarayıcı izinlerini kontrol et ya da galeriden tara.|Could not access the camera. Check browser permissions or scan from the gallery.|Kein Zugriff auf die Kamera. Prüfe die Browser-Berechtigungen oder scanne aus der Galerie.|تعذّر الوصول إلى الكاميرا. تحقق من أذونات المتصفح أو امسح من المعرض.
+Bağlantı|Link|Link|رابط
+Aç|Open|Öffnen|فتح
+Sonuç geçmişe kaydedildi.|Result saved to history.|Ergebnis im Verlauf gespeichert.|حُفظت النتيجة في السجل.
+Bu bağlantı şifrelenmemiş (http). Dikkatli ol.|This link is not encrypted (http). Be careful.|Dieser Link ist nicht verschlüsselt (http). Sei vorsichtig.|هذا الرابط غير مشفّر (http). كن حذرًا.
+Oluşturulan|Created|Erstellt|المُنشأة
+Taranan|Scanned|Gescannt|الممسوحة
+İstatistik|Statistics|Statistik|الإحصاءات
+Ara|Search|Suchen|بحث
+Favoriler|Favorites|Favoriten|المفضلة
+Favori|Favorite|Favorit|مفضلة
+Bu geçmişi temizle|Clear this history|Diesen Verlauf löschen|مسح هذا السجل
+Sil|Delete|Löschen|حذف
+Düzenle|Edit|Bearbeiten|تعديل
+Henüz kayıtlı QR kod yok. Oluştur ekranında “Geçmişe ekle” düğmesini kullan.|No saved QR codes yet. Use “Add to history” on the Create screen.|Noch keine gespeicherten QR-Codes. Nutze „Zum Verlauf“ im Bereich „Erstellen“.|لا توجد رموز QR محفوظة بعد. استخدم «إضافة إلى السجل» في شاشة الإنشاء.
+Henüz taranan kod yok.|No scanned codes yet.|Noch keine gescannten Codes.|لا توجد رموز ممسوحة بعد.
+Bu kayıt silinsin mi?|Delete this item?|Diesen Eintrag löschen?|حذف هذا العنصر؟
+Bu geçmişteki tüm kayıtlar silinsin mi?|Delete everything in this history?|Alle Einträge in diesem Verlauf löschen?|حذف كل العناصر في هذا السجل؟
+Temizle|Clear|Löschen|مسح
+Vazgeç|Cancel|Abbrechen|إلغاء
+Evet|Yes|Ja|نعم
+Hepsini sil|Delete all|Alles löschen|حذف الكل
+Geri yükle|Restore|Wiederherstellen|استعادة
+Kayıtlı QR|Saved QR|Gespeicherte QR|رموز QR المحفوظة
+Taranan QR|Scanned QR|Gescannte QR|رموز QR الممسوحة
+Bu ay|This month|Diesen Monat|هذا الشهر
+En çok kullanılan türler|Most used types|Meistgenutzte Typen|الأنواع الأكثر استخدامًا
+Henüz kayıtlı QR kod yok.|No saved QR codes yet.|Noch keine gespeicherten QR-Codes.|لا توجد رموز QR محفوظة بعد.
+Son 14 gün|Last 14 days|Letzte 14 Tage|آخر 14 يومًا
+Yeşil: kaydedilen, gri: taranan.|Green: saved, gray: scanned.|Grün: gespeichert, grau: gescannt.|الأخضر: محفوظ، الرمادي: ممسوح.
+Aylık toplam|Monthly total|Monatssumme|الإجمالي الشهري
+Rakamlar geçmişte duran kayıtlardan hesaplanır. Sildiğin kayıtlar sayılmaz.|Figures are based on records currently in history. Deleted records are not counted.|Die Zahlen basieren auf den Einträgen im Verlauf. Gelöschte Einträge zählen nicht.|الأرقام مبنية على السجلات الموجودة حاليًا. السجلات المحذوفة لا تُحتسب.
+Dil|Language|Sprache|اللغة
+Tema|Theme|Erscheinungsbild|المظهر
+Sistem|System|System|النظام
+Açık|Light|Hell|فاتح
+Koyu|Dark|Dunkel|داكن
+Gizlilik|Privacy|Datenschutz|الخصوصية
+QR kodlar tarayıcında üretilir. Geçmiş yalnızca bu cihazda saklanır, hiçbir sunucuya gönderilmez.|QR codes are generated in your browser. History stays on this device only and is never sent to a server.|QR-Codes werden in deinem Browser erzeugt. Der Verlauf bleibt nur auf diesem Gerät und wird an keinen Server gesendet.|تُنشأ رموز QR في متصفحك. يبقى السجل على هذا الجهاز فقط ولا يُرسل إلى أي خادم.
+Uygulama kilidi|App lock|App-Sperre|قفل التطبيق
+PIN koyarsan uygulama açılırken ve belirli süre kullanılmadığında kilitlenir.|With a PIN, the app locks on launch and after a period of inactivity.|Mit einer PIN wird die App beim Start und nach einer Weile Inaktivität gesperrt.|عند تعيين PIN يُقفل التطبيق عند الفتح وبعد فترة من عدم الاستخدام.
+4 haneli|4 digits|4-stellig|4 أرقام
+6 haneli|6 digits|6-stellig|6 أرقام
+PIN belirle|Set PIN|PIN festlegen|تعيين PIN
+Otomatik kilit|Auto-lock|Automatische Sperre|القفل التلقائي
+1 dakika sonra|After 1 minute|Nach 1 Minute|بعد دقيقة
+5 dakika sonra|After 5 minutes|Nach 5 Minuten|بعد 5 دقائق
+15 dakika sonra|After 15 minutes|Nach 15 Minuten|بعد 15 دقيقة
+Kapalı|Off|Aus|متوقف
+Şimdi kilitle|Lock now|Jetzt sperren|اقفل الآن
+PIN’i kaldır|Remove PIN|PIN entfernen|إزالة PIN
+Yeni PIN belirle|Set a new PIN|Neue PIN festlegen|عيّن PIN جديدًا
+PIN’i tekrar gir|Re-enter PIN|PIN wiederholen|أعد إدخال PIN
+PIN gir|Enter PIN|PIN eingeben|أدخل PIN
+Mevcut PIN|Current PIN|Aktuelle PIN|PIN الحالي
+Yanlış PIN.|Wrong PIN.|Falsche PIN.|PIN خاطئ.
+Yedekleme|Backup|Sicherung|النسخ الاحتياطي
+Geçmiş, favoriler ve tercihler tek dosyaya yedeklenir. PIN yedeğe girmez.|History, favorites and preferences are saved to one file. The PIN is not included.|Verlauf, Favoriten und Einstellungen werden in einer Datei gesichert. Die PIN ist nicht enthalten.|يُحفظ السجل والمفضلة والتفضيلات في ملف واحد. لا يشمل النسخة رمز PIN.
+Yedek şifresi (isteğe bağlı)|Backup password (optional)|Sicherungspasswort (optional)|كلمة مرور النسخة (اختياري)
+Yedek al|Create backup|Sicherung erstellen|إنشاء نسخة احتياطية
+Yedekten geri yükle|Restore from backup|Aus Sicherung wiederherstellen|استعادة من نسخة احتياطية
+Veriler|Data|Daten|البيانات
+Tüm verileri sil|Delete all data|Alle Daten löschen|حذف كل البيانات
+Hakkında|About|Info|حول
+QR Studio sürüm 0.4. Henüz yok: Excel dosyası içe aktarma, biyometrik kilit, bildirimler ve güncelleme denetimi.|QR Studio version 0.4. Not yet available: Excel import, biometric lock, notifications and update checks.|QR Studio Version 0.4. Noch nicht verfügbar: Excel-Import, biometrische Sperre, Benachrichtigungen und Update-Prüfung.|QR Studio الإصدار 0.4. غير متوفر بعد: استيراد Excel والقفل الحيوي والإشعارات وفحص التحديثات.
+Önce bilgileri doldur|Fill in the details first|Fülle zuerst die Angaben aus|املأ المعلومات أولًا
+Kopyalandı|Copied|Kopiert|تم النسخ
+Görsel kopyalandı|Image copied|Bild kopiert|تم نسخ الصورة
+Kaydedildi|Saved|Gespeichert|تم الحفظ
+Geçmişe eklendi|Added to history|Zum Verlauf hinzugefügt|أُضيف إلى السجل
+Tasarım sıfırlandı|Design reset|Design zurückgesetzt|أُعيد ضبط التصميم
+Bu görselde QR kod bulunamadı|No QR code found in this image|Kein QR-Code im Bild gefunden|لم يُعثر على رمز QR في الصورة
+Bu ortamda indirme kapalı. Paylaş veya Kopyala düğmesini dene.|Downloads are disabled here. Try Share or Copy.|Downloads sind hier deaktiviert. Versuche Teilen oder Kopieren.|التنزيل معطّل هنا. جرّب المشاركة أو النسخ.
+Bu ortamda indirme kapalı|Downloads are disabled here|Downloads sind hier deaktiviert|التنزيل معطّل هنا
+Yedek kaydedildi|Backup saved|Sicherung gespeichert|تم حفظ النسخة
+Yedek geri yüklendi|Backup restored|Sicherung wiederhergestellt|تمت استعادة النسخة
+ZIP kaydedildi|ZIP saved|ZIP gespeichert|تم حفظ ZIP
+PIN ayarlandı|PIN set|PIN festgelegt|تم تعيين PIN
+PIN kaldırıldı|PIN removed|PIN entfernt|تمت إزالة PIN
+PIN yanlış|Wrong PIN|Falsche PIN|PIN خاطئ
+Veriler silindi|Data deleted|Daten gelöscht|تم حذف البيانات`;
+const LI={en:0,de:1,ar:2},LOC={tr:"tr-TR",en:"en-US",de:"de-DE",ar:"ar"},DICT={};
+RAW.split("\n").forEach(l=>{const p=l.split("|");if(p.length===4)DICT[p[0]]=p.slice(1)});
+const RX=[
+ [/^(\d+) satır bulundu$/,["$1 rows found","$1 Zeilen gefunden","تم العثور على $1 سطر"]],
+ [/^Çok fazla deneme\. (\d+) sn bekle\.$/,["Too many attempts. Wait $1 s.","Zu viele Versuche. Warte $1 s.","محاولات كثيرة. انتظر $1 ث."]],
+ [/^Bu içerik açılsın mı\?\n([\s\S]*)$/,["Open this content?\n$1","Diesen Inhalt öffnen?\n$1","فتح هذا المحتوى؟\n$1"]],
+ [/^Yedekte (\d+) kayıtlı QR ve (\d+) taranan kayıt var\. Şu anki kayıtların yerine geçsin mi\?$/,["The backup has $1 saved QR codes and $2 scanned items. Replace your current records?","Die Sicherung enthält $1 gespeicherte QR-Codes und $2 gescannte Einträge. Aktuelle Einträge ersetzen?","تحتوي النسخة على $1 رمز QR محفوظ و$2 عنصرًا ممسوحًا. هل تريد استبدال السجلات الحالية؟"]]
+];
+let lang=pref.lang||(navigator.language||"tr").slice(0,2);if(!(lang in LOC))lang="tr";
+function tx(s){
+ if(lang==="tr")return s;
+ const t=s.trim();if(!t)return s;
+ if(t.includes(" · "))return s.replace(t,()=>t.split(" · ").map(x=>tx(x)).join(" · "));
+ const r=DICT[t];if(r)return s.replace(t,()=>r[LI[lang]]);
+ for(const[re,o]of RX)if(re.test(t))return s.replace(t,()=>t.replace(re,o[LI[lang]]));
+ return s;
+}
+const tmap=new WeakMap(),amap=new WeakMap(),ATT=["placeholder","aria-label","title"];
+function proc(n){
+ if(n.nodeType===3){const p=n.parentNode&&n.parentNode.nodeName;if(p==="SCRIPT"||p==="STYLE"||p==="TEXTAREA"||p==="TITLE")return;if(!tmap.has(n))tmap.set(n,n.nodeValue);const v=tx(tmap.get(n));if(n.nodeValue!==v)n.nodeValue=v;return}
+ if(n.nodeType!==1||n.nodeName==="SCRIPT"||n.nodeName==="STYLE")return;
+ let a=amap.get(n);ATT.forEach(k=>{if(n.hasAttribute(k)){if(!a)amap.set(n,a={});if(!(k in a))a[k]=n.getAttribute(k);const v=tx(a[k]);if(n.getAttribute(k)!==v)n.setAttribute(k,v)}});
+ n.childNodes.forEach(proc);
+}
+new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(proc))).observe(document.body,{childList:true,subtree:true});
+function applyLang(){const h=document.documentElement;h.lang=lang;h.dir=lang==="ar"?"rtl":"ltr";proc(document.body)}
+seg($("#slang"),[["tr","Türkçe"],["en","English"],["de","Deutsch"],["ar","العربية"]],()=>lang,v=>{lang=v;pref.lang=v;store.set("qs_pref",pref);applyLang();drawHist();update()});
+
+applyTheme();drawCats();drawFields();drawStyle();update();drawPin();go("create");if(pref.pin)showLock();applyLang();
+</script>
+</body>
+</html>
